@@ -1,13 +1,248 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>baby-incubator-app</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Baby Incubator - Accès Médical</title>
+    <link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+    <img src="cloud1.png" alt="Cloud" class="cloud-icon cloud-tr">
+    <img src="cloud2.png" alt="Cloud" class="cloud-icon cloud-bl">
+
+    <div id="login-overlay" class="login-overlay">
+        <div class="glass-card login-card">
+            <div class="center-logo-login">
+                <img src="logo-text.png" alt="Logo" class="large-sub-logo">
+            </div>
+            <h2>🔒 Accès Médical Sécurisé</h2>
+            <p>Veuillez introduire vos identifiants pour accéder aux constantes cliniques.</p>
+            <form id="login-form">
+                <input type="password" id="password-input" placeholder="Mot de passe médecin..." required>
+                <span id="error-txt" class="error-txt" style="display: none;">❌ Mot de passe incorrect</span>
+                <button type="submit" class="tab-btn active">Authentification</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="main-content" class="page-wrapperapp-main" style="display: none;">
+        
+        <nav class="navbar">
+            <div class="center-logo">
+                <img src="logo-text.png" alt="Logo" class="large-sub-logo">
+            </div>
+        </nav>
+
+        <div class="tab-container-wrapper">
+            <div class="tab-switcher">
+                <button id="btn-realtime" class="tab-btn active">🩺 Suivi Temps Réel</button>
+                <button id="btn-history" class="tab-btn">📊 Historiques & Journal</button>
+            </div>
+        </div>
+
+        <div id="view-realtime" class="glass-card details-layout">
+            <div class="stat-grid">
+                
+                <div class="stat-item">
+                    <div class="icon-wrapper">
+                        <img src="heart-icon.svg" alt="Heart Icon" class="card-icon-svg">
+                    </div>
+                    <h3>Signal ECG</h3>
+                    <div id="ecg-val" class="stat-val sidebar-val">--</div>
+                    <span class="link-text">Moniteur VGA Connecté</span>
+                </div>
+
+                <div class="stat-item">
+                    <div class="icon-wrapper">
+                        <img src="temp-icon.svg" alt="Temp Icon" class="card-icon-svg">
+                    </div>
+                    <h3>Température</h3>
+                    <div id="temp-val" class="stat-val sidebar-val">-- °C</div>
+                    <span class="link-text">Normal : 36.5°C - 37.5°C</span>
+                </div>
+
+                <div class="stat-item">
+                    <div class="icon-wrapper">
+                        <img src="humidity-icon.svg" alt="Humidity Icon" class="card-icon-svg">
+                    </div>
+                    <h3>Humidité</h3>
+                    <div id="hum-val" class="stat-val sidebar-val">-- %</div>
+                    <span class="link-text">Normal : 50% - 70%</span>
+                </div>
+            </div>
+
+            <div class="hero-right">
+                <img src="baby-incubator.png" alt="Baby Profile" class="baby-side-img">
+            </div>
+
+            <div id="ecg-banner" class="alert-zone-banner stable">
+                🟢 Électrodes ECG Connectées
+            </div>
+        </div>
+
+        <div id="view-history" class="history-sections-container" style="display: none;">
+            
+            <div class="glass-card history-card">
+                <h3>📈 Historique Physiologique du Nouveau-né</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Date & Heure</th>
+                                <th>Température</th>
+                                <th>Humidité</th>
+                                <th>Valeur ECG</th>
+                            </tr>
+                        </thead>
+                        <tbody id="data-history-table">
+                            <tr><td colSpan="4" class="empty-row">Aucun enregistrement trouvé.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="glass-card history-card">
+                <h3>📢 Journal des Alarmes Transmises via Telegram</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Date & Heure</th>
+                                <th>Type d'Incident</th>
+                                <th>Message Clinique Transmis</th>
+                            </tr>
+                        </thead>
+                        <tbody id="alarm-history-table">
+                            <tr><td colSpan="3" class="empty-row">Statut stable. Aucune alarme.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+
+        const firebaseConfig = {
+          apiKey: "AIzaSyAc0KvjEF1u_WydQ28JQDEylcQmcqPWT-U",
+  authDomain: "cloud-crib.firebaseapp.com",
+  databaseURL: "https://cloud-crib-default-rtdb.firebaseio.com",
+  projectId: "cloud-crib",
+  storageBucket: "cloud-crib.firebasestorage.app",
+  messagingSenderId: "960783477228",
+  appId: "1:960783477228:web:84ca19a9ba3fcfa6cf78c9",
+  measurementId: "G-76MJ1P71RL"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+
+        // --- LOGIN MANAGEMENT ---
+        const loginForm = document.getElementById('login-form');
+        const passwordInput = document.getElementById('password-input');
+        const errorTxt = document.getElementById('error-txt');
+        const loginOverlay = document.getElementById('login-overlay');
+        const mainContent = document.getElementById('main-content');
+
+        loginForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (passwordInput.value === "DocCrib2026") {
+                loginOverlay.style.display = 'none';
+                mainContent.style.display = 'flex';
+                errorTxt.style.display = 'none';
+            } else {
+                errorTxt.style.display = 'block';
+                passwordInput.classList.add('input-error');
+                passwordInput.value = '';
+            }
+        });
+
+        // --- TABS MANAGEMENT ---
+        const btnRealtime = document.getElementById('btn-realtime');
+        const btnHistory = document.getElementById('btn-history');
+        const viewRealtime = document.getElementById('view-realtime');
+        const viewHistory = document.getElementById('view-history');
+
+        btnRealtime.addEventListener('click', () => {
+            btnRealtime.classList.add('active');
+            btnHistory.classList.remove('active');
+            viewRealtime.style.display = 'flex';
+            viewHistory.style.display = 'none';
+        });
+
+        btnHistory.addEventListener('click', () => {
+            btnHistory.classList.add('active');
+            btnRealtime.classList.remove('active');
+            viewRealtime.style.display = 'none';
+            viewHistory.style.display = 'flex';
+        });
+
+        // --- FIREBASE LISTENERS ---
+        const realtimeRef = ref(db, 'incubateur');
+        onValue(realtimeRef, (snapshot) => {
+            if (snapshot.exists()) {
+                const data = snapshot.val();
+                document.getElementById('temp-val').innerText = data.temperature !== undefined ? data.temperature.toFixed(1) + " °C" : "-- °C";
+                document.getElementById('hum-val').innerText = data.humidite !== undefined ? data.humidite.toFixed(0) + " %" : "-- %";
+                document.getElementById('ecg-val').innerText = data.ecg_mapped || "--";
+
+                const banner = document.getElementById('ecg-banner');
+                if (data.lead_off) {
+                    banner.innerText = "🚨 ALERTE CRITIQUE : Électrode ECG Débranchée !";
+                    banner.className = "alert-zone-banner danger";
+                } else {
+                    banner.innerText = "🟢 Capteurs ECG Stables";
+                    banner.className = "alert-zone-banner stable";
+                }
+            }
+        });
+
+        const dataHistRef = ref(db, 'historique_donnees');
+        onValue(dataHistRef, (snapshot) => {
+            const tableBody = document.getElementById('data-history-table');
+            tableBody.innerHTML = '';
+            if (snapshot.exists()) {
+                const rawLogs = snapshot.val();
+                const sortedKeys = Object.keys(rawLogs).reverse();
+                sortedKeys.forEach(key => {
+                    const log = rawLogs[key];
+                    const isUrgent = (log.temperature < 35.5 || log.temperature > 38.2);
+                    const tempClass = isUrgent ? 'class="text-danger-bold"' : '';
+                    tableBody.innerHTML += `<tr>
+                        <td>${log.timestamp || '--'}</td>
+                        <td ${tempClass}>${log.temperature ? log.temperature.toFixed(2) : '--'} °C</td>
+                        <td>${log.humidite ? log.humidite.toFixed(1) : '--'} %</td>
+                        <td>${log.ecg || '--'}</td>
+                    </tr>`;
+                });
+            } else {
+                tableBody.innerHTML = '<tr><td colSpan="4" class="empty-row">Aucun enregistrement trouvé.</td></tr>';
+            }
+        });
+
+        const alarmHistRef = ref(db, 'historique_alarmes');
+        onValue(alarmHistRef, (snapshot) => {
+            const tableBody = document.getElementById('alarm-history-table');
+            tableBody.innerHTML = '';
+            if (snapshot.exists()) {
+                const rawAlarms = snapshot.val();
+                const sortedKeys = Object.keys(rawAlarms).reverse();
+                sortedKeys.forEach(key => {
+                    const alarm = rawAlarms[key];
+                    tableBody.innerHTML += `<tr class="alarm-row-highlight">
+                        <td class="time-col">${alarm.timestamp || '--'}</td>
+                        <td><span class="badge-danger">${alarm.type || 'ALERTE'}</span></td>
+                        <td class="message-col">${alarm.message || '--'}</td>
+                    </tr>`;
+                });
+            } else {
+                tableBody.innerHTML = '<tr><td colSpan="3" class="empty-row">Statut stable. Aucune alarme.</td></tr>';
+            }
+        });
+    </script>
+</body>
 </html>
